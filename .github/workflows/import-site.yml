@@ -1,0 +1,49 @@
+name: Import site files
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-site.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download site files
+        run: |
+          set -euo pipefail
+          BASE="https://static.teamily.ai/sites/f5cbb554-8dc3-4ad2-b305-9b69f9a106c9/webpages/salon-demo"
+          mkdir -p images
+          curl -fsSL "$BASE/index.html" -o index.html
+          curl -fsSL "$BASE/styles.css" -o styles.css
+          curl -fsSL "$BASE/script.js" -o script.js
+          for f in hero about gallery-1 gallery-2 gallery-3 exterior; do
+            curl -fsSL "https://raw.githubusercontent.com/yuvraj112917/Turkish-salon/main/images/$f.jpg" -o "images/$f.jpg"
+          done
+          touch .nojekyll
+          echo '--- downloaded ---'
+          ls -la
+          ls -la images
+          echo '--- sizes ---'
+          du -sh images
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "site-bot"
+          git config user.email "site-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Add salon website: index.html, styles.css, script.js and images"
+            git push
+          fi
